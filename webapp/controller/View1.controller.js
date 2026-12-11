@@ -17,29 +17,28 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
     "use strict";
 
     /**
-     * F4 value help settings per filter field. The entity sets come from the same OData
-     * service as ConsBom (see backend/README.md).
+     * F4 value help settings per filter field: the standard value help views that the
+     * OData service exposes next to ConsBom.
      */
     var VALUE_HELPS = {
         materialFilter: {
             title: "vhMaterialTitle",
-            entitySet: "/MaterialVH",
-            key: "matnr",
-            description: "maktx",
+            entitySet: "/I_MaterialStdVH",
+            key: "Material",
+            description: "Material_Text",
             columns: [
-                { path: "matnr", label: "colMaterial" },
-                { path: "maktx", label: "colMaterialDescription" },
-                { path: "mtart", label: "vhColMaterialType" }
+                { path: "Material", label: "colMaterial" },
+                { path: "Material_Text", label: "colMaterialDescription" }
             ]
         },
         plantFilter: {
             title: "vhPlantTitle",
-            entitySet: "/PlantVH",
-            key: "werks",
-            description: "name1",
+            entitySet: "/I_PlantStdVH",
+            key: "Plant",
+            description: "PlantName",
             columns: [
-                { path: "werks", label: "colPlant" },
-                { path: "name1", label: "vhColPlantName" }
+                { path: "Plant", label: "colPlant" },
+                { path: "PlantName", label: "vhColPlantName" }
             ]
         }
     };
@@ -190,29 +189,13 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
         },
 
         /**
-         * Filters the value help list: the search text must appear in the ID or the description.
+         * Searches the value help list with the service's own search ($search), which looks
+         * in the ID and the description.
          */
         _filterValueHelp: function (oDialog, oConfig, sQuery) {
             oDialog.getTableAsync().then(function (oTable) {
-                var oBinding = oTable.getBinding("rows"),
-                    sValue = (sQuery || "").trim(),
-                    aFilters = [];
-
-                if (sValue) {
-                    aFilters.push(new Filter({
-                        filters: [
-                            new Filter(oConfig.key, FilterOperator.Contains, sValue.toUpperCase()),
-                            new Filter({
-                                path: oConfig.description,
-                                operator: FilterOperator.Contains,
-                                value1: sValue,
-                                caseSensitive: false
-                            })
-                        ],
-                        and: false
-                    }));
-                }
-                oBinding.filter(aFilters);
+                var sValue = (sQuery || "").trim();
+                oTable.getBinding("rows").changeParameters({ $search: sValue || undefined });
             });
         },
 

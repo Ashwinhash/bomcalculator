@@ -1,9 +1,0 @@
-[
-  { "matnr": "FG-1000", "maktx": "Chocolate Bar 100g", "mtart": "FERT" },
-  { "matnr": "FG-1001", "maktx": "Chocolate Bar 200g", "mtart": "FERT" },
-  { "matnr": "FG-2000", "maktx": "Cookie Box 12pc", "mtart": "FERT" },
-  { "matnr": "SF-3000", "maktx": "Chocolate Mass", "mtart": "HALB" },
-  { "matnr": "RM-4000", "maktx": "Cocoa Powder", "mtart": "ROH" },
-  { "matnr": "RM-4001", "maktx": "Sugar", "mtart": "ROH" },
-  { "matnr": "PK-5000", "maktx": "Wrapper Foil", "mtart": "VERP" }
-]
