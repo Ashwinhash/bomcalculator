@@ -9,10 +9,11 @@ sap.ui.define([
     "sap/m/Label",
     "sap/m/Text",
     "sap/ui/table/Table",
-    "sap/ui/table/Column"
+    "sap/ui/table/Column",
+    "sap/m/MessageBox"
 ],
 function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar, SearchField,
-    Label, Text, UITable, UIColumn) {
+    Label, Text, UITable, UIColumn, MessageBox) {
     "use strict";
 
     /**
@@ -74,6 +75,7 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
                 oView = this.getView(),
                 oSearchField,
                 oVhTable,
+                bErrorShown = false,
                 oDialog;
 
             oDialog = new ValueHelpDialog({
@@ -128,7 +130,20 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
                         template: new Text({ text: "{" + oCol.path + "}", wrapping: false })
                     });
                 }),
-                rows: { path: oConfig.entitySet },
+                rows: {
+                    path: oConfig.entitySet,
+                    events: {
+                        dataReceived: function (oEvent) {
+                            var oError = oEvent.getParameter("error");
+                            // Say why the list is empty instead of showing blank rows.
+                            if (oError && !bErrorShown) {
+                                bErrorShown = true;
+                                MessageBox.error(oBundle.getText("vhLoadError", [oConfig.entitySet.slice(1),
+                                    oError.status ? oError.status + " " + (oError.statusText || "") : oError.message]));
+                            }
+                        }
+                    }
+                },
                 // after every (re)load, e.g. a search, tick the rows of the chosen values again
                 rowsUpdated: function () {
                     oDialog.update();
