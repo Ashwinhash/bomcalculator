@@ -45,6 +45,7 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
 
     return Controller.extend("com.wonderbrands.bomcalculator.controller.View1", {
         onInit: function () {
+            this._iCombinationCheck = 0;
             // Turn typed / pasted values into tokens, so several materials or plants can be entered.
             ["materialFilter", "plantFilter"].forEach(function (sId) {
                 this.byId(sId).addValidator(function (oArgs) {
@@ -228,6 +229,71 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
             if (oBinding.isSuspended()) {
                 oBinding.resume();
             }
+
+            this._checkCombinations(
+                this._getFilterValues("materialFilter"),
+                this._getFilterValues("plantFilter"),
+                aFilters
+            );
+        },
+
+        /**
+         * Warns about material / plant combinations for which the search returns no BOM data.
+         * Reads only the distinct combinations found (groupby), so the check is independent of
+         * how many rows the table has loaded.
+         * @param {string[]} aMaterials chosen materials
+         * @param {string[]} aPlants chosen plants
+         * @param {sap.ui.model.Filter[]} aFilters the filters of the search
+         */
+        _checkCombinations: function (aMaterials, aPlants, aFilters) {
+            var oModel = this.getView().getModel(),
+                oBundle = this.getView().getModel("i18n").getResourceBundle(),
+                iSearch = ++this._iCombinationCheck,
+                that = this;
+
+            if (!aMaterials.length || !aPlants.length) {
+                return;
+            }
+
+            function readFound(mParameters) {
+                return oModel.bindList("/ConsBom", undefined, undefined, aFilters, mParameters)
+                    .requestContexts(0, Infinity)
+                    .then(function (aContexts) {
+                        return aContexts.map(function (oContext) {
+                            return oContext.getProperty("matnr") + "|" + oContext.getProperty("werks");
+                        });
+                    });
+            }
+
+            readFound({ $apply: "groupby((matnr,werks))" })
+                .catch(function () {
+                    // service cannot group: read just the two columns of every row instead
+                    return readFound({ $select: "matnr,werks" });
+                })
+                .then(function (aFound) {
+                    var aMissing = [];
+
+                    if (iSearch !== that._iCombinationCheck) {
+                        return; // a newer search has started
+                    }
+                    aMaterials.forEach(function (sMaterial) {
+                        aPlants.forEach(function (sPlant) {
+                            if (aFound.indexOf(sMaterial + "|" + sPlant) === -1) {
+                                aMissing.push(oBundle.getText("combinationLine", [sMaterial, sPlant]));
+                            }
+                        });
+                    });
+                    if (aMissing.length) {
+                        MessageBox.warning(oBundle.getText(
+                            aMissing.length === aMaterials.length * aPlants.length
+                                ? "combinationNoneFound" : "combinationSomeMissing") + "\n\n" + aMissing.join("\n"), {
+                            title: oBundle.getText("combinationTitle")
+                        });
+                    }
+                })
+                .catch(function () {
+                    // the table shows the search error itself; nothing to add here
+                });
         },
 
         onClear: function () {
@@ -239,12 +305,11 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
         },
 
         /**
-         * Builds an OR filter over the tokens (and any text still typed) of a MultiInput.
+         * Returns the values of a filter field: its tokens plus any text still typed in it.
          * @param {string} sInputId id of the MultiInput
-         * @param {string} sPath property to filter on
-         * @returns {sap.ui.model.Filter|null} the filter, or null when the field is empty
+         * @returns {string[]} the values, upper case
          */
-        _buildFilter: function (sInputId, sPath) {
+        _getFilterValues: function (sInputId) {
             var oInput = this.byId(sInputId),
                 aValues = oInput.getTokens().map(function (oToken) {
                     return oToken.getKey();
@@ -254,6 +319,18 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
             if (sTyped && aValues.indexOf(sTyped) === -1) {
                 aValues.push(sTyped);
             }
+            return aValues;
+        },
+
+        /**
+         * Builds an OR filter over the tokens (and any text still typed) of a MultiInput.
+         * @param {string} sInputId id of the MultiInput
+         * @param {string} sPath property to filter on
+         * @returns {sap.ui.model.Filter|null} the filter, or null when the field is empty
+         */
+        _buildFilter: function (sInputId, sPath) {
+            var aValues = this._getFilterValues(sInputId);
+
             if (!aValues.length) {
                 return null;
             }
