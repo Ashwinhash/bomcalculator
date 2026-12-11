@@ -10,10 +10,12 @@ sap.ui.define([
     "sap/m/Text",
     "sap/ui/table/Table",
     "sap/ui/table/Column",
-    "sap/m/MessageBox"
+    "sap/m/MessageBox",
+    "sap/ui/model/Sorter",
+    "sap/ui/model/json/JSONModel"
 ],
 function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar, SearchField,
-    Label, Text, UITable, UIColumn, MessageBox) {
+    Label, Text, UITable, UIColumn, MessageBox, Sorter, JSONModel) {
     "use strict";
 
     /**
@@ -45,7 +47,8 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
 
     return Controller.extend("com.wonderbrands.bomcalculator.controller.View1", {
         onInit: function () {
-            this._iCombinationCheck = 0;
+            this._iSearch = 0;
+            this.getView().setModel(new JSONModel({ groups: [], groupCount: 0 }), "results");
             // Turn typed / pasted values into tokens, so several materials or plants can be entered.
             ["materialFilter", "plantFilter"].forEach(function (sId) {
                 this.byId(sId).addValidator(function (oArgs) {
@@ -213,10 +216,16 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
         },
 
         onSearch: function () {
-            var aFilters = [],
+            var aMaterials = this._getFilterValues("materialFilter"),
+                aPlants = this._getFilterValues("plantFilter"),
+                aFilters = [],
                 oMaterialFilter = this._buildFilter("materialFilter", "matnr"),
                 oPlantFilter = this._buildFilter("plantFilter", "werks"),
-                oBinding = this.byId("bomTable").getBinding("items");
+                oTable = this.byId("bomTable"),
+                oResults = this.getView().getModel("results"),
+                oBundle = this.getView().getModel("i18n").getResourceBundle(),
+                iSearch = ++this._iSearch,
+                that = this;
 
             if (oMaterialFilter) {
                 aFilters.push(oMaterialFilter);
@@ -225,75 +234,134 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
                 aFilters.push(oPlantFilter);
             }
 
-            oBinding.filter(aFilters.length ? new Filter({ filters: aFilters, and: true }) : []);
-            if (oBinding.isSuspended()) {
-                oBinding.resume();
-            }
+            // Load the whole result once, so it can be grouped into BOM header rows that
+            // expand to their components.
+            oTable.setBusy(true);
+            this.getView().getModel()
+                .bindList("/ConsBom", undefined, [new Sorter("matnr"), new Sorter("werks"), new Sorter("verid"),
+                    new Sorter("idnrk")], aFilters)
+                .requestContexts(0, Infinity)
+                .then(function (aContexts) {
+                    var aRows = aContexts.map(function (oContext) {
+                        return oContext.getObject();
+                    });
 
-            this._checkCombinations(
-                this._getFilterValues("materialFilter"),
-                this._getFilterValues("plantFilter"),
-                aFilters
-            );
+                    if (iSearch !== that._iSearch) {
+                        return; // a newer search has started
+                    }
+                    oResults.setData(that._groupRows(aRows));
+                    oTable.collapseAll();
+                    that._checkCombinations(aMaterials, aPlants, aRows);
+                })
+                .catch(function (oError) {
+                    if (iSearch !== that._iSearch) {
+                        return;
+                    }
+                    oResults.setData({ groups: [], groupCount: 0 });
+                    MessageBox.error(oBundle.getText("searchError", [oError.message]));
+                })
+                .finally(function () {
+                    if (iSearch === that._iSearch) {
+                        oTable.setBusy(false);
+                    }
+                });
+        },
+
+        onExpandAll: function () {
+            this.byId("bomTable").expandToLevel(1);
+        },
+
+        onCollapseAll: function () {
+            this.byId("bomTable").collapseAll();
         },
 
         /**
-         * Warns about material / plant combinations for which the search returns no BOM data.
-         * Reads only the distinct combinations found (groupby), so the check is independent of
-         * how many rows the table has loaded.
+         * Groups the result rows into one header row per BOM (material, plant, production
+         * version, BOM, alternative) with the components as its children.
+         * @param {object[]} aRows ConsBom rows
+         * @returns {object} data for the results model
+         */
+        _groupRows: function (aRows) {
+            var mGroups = {},
+                aGroups = [],
+                mState = { 1: "Error", 2: "Warning", 3: "Success" };
+
+            aRows.forEach(function (oRow) {
+                var sKey = [oRow.matnr, oRow.werks, oRow.verid, oRow.stlnr, oRow.stlal].join("|"),
+                    oGroup = mGroups[sKey];
+
+                if (!oGroup) {
+                    oGroup = mGroups[sKey] = {
+                        isGroup: true,
+                        id: oRow.matnr,
+                        description: oRow.maktx,
+                        werks: oRow.werks,
+                        verid: oRow.verid,
+                        bom: oRow.stlnr + " / " + oRow.stlal,
+                        menge: oRow.menge,
+                        children: []
+                    };
+                    aGroups.push(oGroup);
+                }
+                oGroup.children.push({
+                    isGroup: false,
+                    id: oRow.idnrk,
+                    description: oRow.comp_maktx,
+                    zgross_req: oRow.zgross_req,
+                    meins: oRow.meins,
+                    msg: oRow.msg,
+                    msgState: mState[oRow.msg_crit] || "None"
+                });
+            });
+
+            // show a component's message on its BOM header too, so it is seen while collapsed
+            aGroups.forEach(function (oGroup) {
+                var oWorst = oGroup.children.filter(function (oChild) {
+                    return oChild.msg;
+                }).sort(function (a, b) {
+                    return ["Error", "Warning", "Success", "None"].indexOf(a.msgState)
+                        - ["Error", "Warning", "Success", "None"].indexOf(b.msgState);
+                })[0];
+                if (oWorst) {
+                    oGroup.msg = oWorst.msg;
+                    oGroup.msgState = oWorst.msgState;
+                }
+            });
+
+            return { groups: aGroups, groupCount: aGroups.length };
+        },
+
+        /**
+         * Warns about chosen material / plant combinations for which the search returned no
+         * BOM data.
          * @param {string[]} aMaterials chosen materials
          * @param {string[]} aPlants chosen plants
-         * @param {sap.ui.model.Filter[]} aFilters the filters of the search
+         * @param {object[]} aRows the rows the search returned
          */
-        _checkCombinations: function (aMaterials, aPlants, aFilters) {
-            var oModel = this.getView().getModel(),
-                oBundle = this.getView().getModel("i18n").getResourceBundle(),
-                iSearch = ++this._iCombinationCheck,
-                that = this;
+        _checkCombinations: function (aMaterials, aPlants, aRows) {
+            var oBundle = this.getView().getModel("i18n").getResourceBundle(),
+                aFound = aRows.map(function (oRow) {
+                    return oRow.matnr + "|" + oRow.werks;
+                }),
+                aMissing = [];
 
             if (!aMaterials.length || !aPlants.length) {
                 return;
             }
-
-            function readFound(mParameters) {
-                return oModel.bindList("/ConsBom", undefined, undefined, aFilters, mParameters)
-                    .requestContexts(0, Infinity)
-                    .then(function (aContexts) {
-                        return aContexts.map(function (oContext) {
-                            return oContext.getProperty("matnr") + "|" + oContext.getProperty("werks");
-                        });
-                    });
-            }
-
-            readFound({ $apply: "groupby((matnr,werks))" })
-                .catch(function () {
-                    // service cannot group: read just the two columns of every row instead
-                    return readFound({ $select: "matnr,werks" });
-                })
-                .then(function (aFound) {
-                    var aMissing = [];
-
-                    if (iSearch !== that._iCombinationCheck) {
-                        return; // a newer search has started
+            aMaterials.forEach(function (sMaterial) {
+                aPlants.forEach(function (sPlant) {
+                    if (aFound.indexOf(sMaterial + "|" + sPlant) === -1) {
+                        aMissing.push(oBundle.getText("combinationLine", [sMaterial, sPlant]));
                     }
-                    aMaterials.forEach(function (sMaterial) {
-                        aPlants.forEach(function (sPlant) {
-                            if (aFound.indexOf(sMaterial + "|" + sPlant) === -1) {
-                                aMissing.push(oBundle.getText("combinationLine", [sMaterial, sPlant]));
-                            }
-                        });
-                    });
-                    if (aMissing.length) {
-                        MessageBox.warning(oBundle.getText(
-                            aMissing.length === aMaterials.length * aPlants.length
-                                ? "combinationNoneFound" : "combinationSomeMissing") + "\n\n" + aMissing.join("\n"), {
-                            title: oBundle.getText("combinationTitle")
-                        });
-                    }
-                })
-                .catch(function () {
-                    // the table shows the search error itself; nothing to add here
                 });
+            });
+            if (aMissing.length) {
+                MessageBox.warning(oBundle.getText(
+                    aMissing.length === aMaterials.length * aPlants.length
+                        ? "combinationNoneFound" : "combinationSomeMissing") + "\n\n" + aMissing.join("\n"), {
+                    title: oBundle.getText("combinationTitle")
+                });
+            }
         },
 
         onClear: function () {
