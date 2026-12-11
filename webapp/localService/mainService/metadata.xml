@@ -63,8 +63,25 @@
                 <Property Name="datuv" Type="Edm.Date"/>
                 <Property Name="capid" Type="Edm.String" Nullable="false" MaxLength="4"/>
             </EntityType>
+            <EntityType Name="MaterialVHType">
+                <Key>
+                    <PropertyRef Name="matnr"/>
+                </Key>
+                <Property Name="matnr" Type="Edm.String" Nullable="false" MaxLength="18"/>
+                <Property Name="maktx" Type="Edm.String" Nullable="false" MaxLength="40"/>
+                <Property Name="mtart" Type="Edm.String" Nullable="false" MaxLength="4"/>
+            </EntityType>
+            <EntityType Name="PlantVHType">
+                <Key>
+                    <PropertyRef Name="werks"/>
+                </Key>
+                <Property Name="werks" Type="Edm.String" Nullable="false" MaxLength="4"/>
+                <Property Name="name1" Type="Edm.String" Nullable="false" MaxLength="30"/>
+            </EntityType>
             <EntityContainer Name="Container">
                 <EntitySet Name="ConsBom" EntityType="com.sap.gateway.srvd.zsd_pp_cons_bom.v0001.ConsBomType"/>
+                <EntitySet Name="MaterialVH" EntityType="com.sap.gateway.srvd.zsd_pp_cons_bom.v0001.MaterialVHType"/>
+                <EntitySet Name="PlantVH" EntityType="com.sap.gateway.srvd.zsd_pp_cons_bom.v0001.PlantVHType"/>
             </EntityContainer>
             <Annotations Target="SAP__self.ConsBomType/matnr">
                 <Annotation Term="SAP__common.Label" String="Material"/>

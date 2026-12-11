@@ -16,7 +16,8 @@
                         label="{i18n>filterMaterial}" visibleInFilterBar="true">
                         <fb:control>
                             <MultiInput id="materialFilter"
-                                showValueHelp="false"
+                                showValueHelp="true"
+                                valueHelpRequest=".onMaterialValueHelp"
                                 placeholder="{i18n>filterMaterialPlaceholder}"
                                 maxLength="18"
                                 change=".onFilterInputChange"
@@ -27,7 +28,8 @@
                         label="{i18n>filterPlant}" visibleInFilterBar="true">
                         <fb:control>
                             <MultiInput id="plantFilter"
-                                showValueHelp="false"
+                                showValueHelp="true"
+                                valueHelpRequest=".onPlantValueHelp"
                                 placeholder="{i18n>filterPlantPlaceholder}"
                                 maxLength="4"
                                 change=".onFilterInputChange"

@@ -2,10 +2,46 @@ sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/m/Token",
     "sap/ui/model/Filter",
-    "sap/ui/model/FilterOperator"
+    "sap/ui/model/FilterOperator",
+    "sap/ui/comp/valuehelpdialog/ValueHelpDialog",
+    "sap/ui/comp/filterbar/FilterBar",
+    "sap/m/SearchField",
+    "sap/m/Label",
+    "sap/m/Text",
+    "sap/ui/table/Table",
+    "sap/ui/table/Column"
 ],
-function (Controller, Token, Filter, FilterOperator) {
+function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar, SearchField,
+    Label, Text, UITable, UIColumn) {
     "use strict";
+
+    /**
+     * F4 value help settings per filter field. The entity sets come from the same OData
+     * service as ConsBom (see backend/README.md).
+     */
+    var VALUE_HELPS = {
+        materialFilter: {
+            title: "vhMaterialTitle",
+            entitySet: "/MaterialVH",
+            key: "matnr",
+            description: "maktx",
+            columns: [
+                { path: "matnr", label: "colMaterial" },
+                { path: "maktx", label: "colMaterialDescription" },
+                { path: "mtart", label: "vhColMaterialType" }
+            ]
+        },
+        plantFilter: {
+            title: "vhPlantTitle",
+            entitySet: "/PlantVH",
+            key: "werks",
+            description: "name1",
+            columns: [
+                { path: "werks", label: "colPlant" },
+                { path: "name1", label: "vhColPlantName" }
+            ]
+        }
+    };
 
     return Controller.extend("com.wonderbrands.bomcalculator.controller.View1", {
         onInit: function () {
@@ -16,6 +52,153 @@ function (Controller, Token, Filter, FilterOperator) {
                     return sText ? new Token({ key: sText, text: sText }) : null;
                 });
             }, this);
+        },
+
+        onMaterialValueHelp: function () {
+            this._openValueHelp("materialFilter");
+        },
+
+        onPlantValueHelp: function () {
+            this._openValueHelp("plantFilter");
+        },
+
+        /**
+         * Opens a multi-select F4 dialog for a filter field. The tokens already in the field are
+         * preselected, and the chosen rows replace them when the user presses OK.
+         * @param {string} sInputId id of the MultiInput
+         */
+        _openValueHelp: function (sInputId) {
+            var oConfig = VALUE_HELPS[sInputId],
+                oInput = this.byId(sInputId),
+                oBundle = this.getView().getModel("i18n").getResourceBundle(),
+                oView = this.getView(),
+                oSearchField,
+                oVhTable,
+                oDialog;
+
+            oDialog = new ValueHelpDialog({
+                title: oBundle.getText(oConfig.title),
+                key: oConfig.key,
+                descriptionKey: oConfig.description,
+                supportMultiselect: true,
+                supportRanges: false,
+                ok: function (oEvent) {
+                    oInput.setTokens(oEvent.getParameter("tokens"));
+                    oInput.setValue("");
+                    oDialog.close();
+                },
+                cancel: function () {
+                    oDialog.close();
+                },
+                afterClose: function () {
+                    oDialog.destroy();
+                },
+                // The dialog only ticks rows by itself for OData V2 / JSON models, so with OData V4
+                // the rows for the chosen values are ticked here.
+                updateSelection: function (oEvent) {
+                    this._selectValueHelpRows(oVhTable, oConfig.key, oEvent.getParameter("tokenKeys"), true, true);
+                }.bind(this),
+                tokenRemove: function (oEvent) {
+                    this._selectValueHelpRows(oVhTable, oConfig.key, oEvent.getParameter("tokenKeys"), false, false);
+                }.bind(this)
+            });
+            oView.addDependent(oDialog);
+
+            oSearchField = new SearchField({
+                placeholder: oBundle.getText("vhSearchPlaceholder"),
+                search: function () {
+                    this._filterValueHelp(oDialog, oConfig, oSearchField.getValue());
+                }.bind(this)
+            });
+            oDialog.setFilterBar(new FilterBar({
+                advancedMode: true,
+                basicSearch: oSearchField,
+                search: function () {
+                    this._filterValueHelp(oDialog, oConfig, oSearchField.getValue());
+                }.bind(this)
+            }));
+
+            // Our own table (rather than the dialog's built-in one), so the dialog fires
+            // updateSelection and tokenRemove, which keep the ticks in step with the chosen values.
+            oVhTable = new UITable({
+                selectionBehavior: "Row",
+                columns: oConfig.columns.map(function (oCol) {
+                    return new UIColumn({
+                        label: new Label({ text: oBundle.getText(oCol.label) }),
+                        template: new Text({ text: "{" + oCol.path + "}", wrapping: false })
+                    });
+                }),
+                rows: { path: oConfig.entitySet },
+                // after every (re)load, e.g. a search, tick the rows of the chosen values again
+                rowsUpdated: function () {
+                    oDialog.update();
+                }
+            });
+            oDialog.setTable(oVhTable);
+
+            oDialog.setTokens(oInput.getTokens().map(function (oToken) {
+                return new Token({ key: oToken.getKey(), text: oToken.getText() });
+            }));
+            oDialog.open();
+        },
+
+        /**
+         * Ticks or unticks the loaded rows of the value help table whose key is in aKeys.
+         * Runs synchronously, so the dialog ignores these changes instead of treating them as clicks.
+         * @param {sap.ui.table.Table} oTable the dialog's table
+         * @param {string} sKeyPath key property of the rows
+         * @param {string[]} aKeys keys to change
+         * @param {boolean} bSelect true to tick, false to untick
+         * @param {boolean} bReset untick every row first
+         */
+        _selectValueHelpRows: function (oTable, sKeyPath, aKeys, bSelect, bReset) {
+            var oBinding, i, oContext;
+
+            if (!oTable) {
+                return;
+            }
+
+            oBinding = oTable.getBinding("rows");
+            if (bReset) {
+                oTable.clearSelection();
+            }
+            for (i = 0; oBinding && i < oBinding.getLength(); i++) {
+                oContext = oTable.getContextByIndex(i);
+                if (oContext && aKeys.indexOf(oContext.getProperty(sKeyPath)) !== -1) {
+                    if (bSelect) {
+                        oTable.addSelectionInterval(i, i);
+                    } else {
+                        oTable.removeSelectionInterval(i, i);
+                    }
+                }
+            }
+        },
+
+        /**
+         * Filters the value help list: the search text must appear in the ID or the description.
+         */
+        _filterValueHelp: function (oDialog, oConfig, sQuery) {
+            oDialog.getTableAsync().then(function (oTable) {
+                var oBinding = oTable.getBinding("rows"),
+                    sValue = (sQuery || "").trim(),
+                    aFilters = [];
+
+                if (sValue) {
+                    aFilters.push(new Filter({
+                        filters: [
+                            new Filter(oConfig.key, FilterOperator.Contains, sValue.toUpperCase()),
+                            new Filter({
+                                path: oConfig.description,
+                                operator: FilterOperator.Contains,
+                                value1: sValue,
+                                caseSensitive: false
+                            })
+                        ],
+                        and: false
+                    }));
+                }
+                oBinding.filter(aFilters);
+            });
         },
 
         /**
