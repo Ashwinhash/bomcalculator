@@ -1,0 +1,80 @@
+<mvc:View controllerName="com.wonderbrands.bomcalculator.controller.View1"
+    xmlns:mvc="sap.ui.core.mvc" displayBlock="true"
+    xmlns:core="sap.ui.core"
+    xmlns:fb="sap.ui.comp.filterbar"
+    xmlns="sap.m">
+    <Page id="page" title="{i18n>title}">
+        <content>
+            <fb:FilterBar id="filterBar"
+                useToolbar="false"
+                showFilterConfiguration="false"
+                search=".onSearch"
+                clear=".onClear"
+                showClearOnFB="true">
+                <fb:filterGroupItems>
+                    <fb:FilterGroupItem name="matnr" groupName="basic"
+                        label="{i18n>filterMaterial}" visibleInFilterBar="true">
+                        <fb:control>
+                            <MultiInput id="materialFilter"
+                                showValueHelp="false"
+                                placeholder="{i18n>filterMaterialPlaceholder}"
+                                maxLength="18"
+                                change=".onFilterInputChange"
+                                submit=".onSearch" />
+                        </fb:control>
+                    </fb:FilterGroupItem>
+                    <fb:FilterGroupItem name="werks" groupName="basic"
+                        label="{i18n>filterPlant}" visibleInFilterBar="true">
+                        <fb:control>
+                            <MultiInput id="plantFilter"
+                                showValueHelp="false"
+                                placeholder="{i18n>filterPlantPlaceholder}"
+                                maxLength="4"
+                                change=".onFilterInputChange"
+                                submit=".onSearch" />
+                        </fb:control>
+                    </fb:FilterGroupItem>
+                </fb:filterGroupItems>
+            </fb:FilterBar>
+
+            <Table id="bomTable"
+                growing="true"
+                growingThreshold="100"
+                sticky="ColumnHeaders"
+                noDataText="{i18n>noDataText}"
+                items="{
+                    path: '/ConsBom',
+                    suspended: true,
+                    sorter: [{ path: 'matnr' }, { path: 'werks' }]
+                }">
+                <headerToolbar>
+                    <OverflowToolbar>
+                        <Title id="tableTitle" text="{i18n>tableTitle}" level="H2" />
+                    </OverflowToolbar>
+                </headerToolbar>
+                <columns>
+                    <Column><Text text="{i18n>colMaterial}" /></Column>
+                    <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colPlant}" /></Column>
+                    <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colVersion}" /></Column>
+                    <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colBom}" /></Column>
+                    <Column><Text text="{i18n>colComponent}" /></Column>
+                    <Column hAlign="End"><Text text="{i18n>colGrossReq}" /></Column>
+                    <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colMessage}" /></Column>
+                </columns>
+                <items>
+                    <ColumnListItem>
+                        <cells>
+                            <ObjectIdentifier title="{matnr}" text="{maktx}" />
+                            <Text text="{werks}" />
+                            <Text text="{verid}" />
+                            <Text text="{stlnr} / {stlal}" />
+                            <ObjectIdentifier title="{idnrk}" text="{comp_maktx}" />
+                            <ObjectNumber number="{zgross_req}" unit="{meins}" />
+                            <Text text="{msg}" />
+                        </cells>
+                    </ColumnListItem>
+                </items>
+            </Table>
+        </content>
+    </Page>
+</mvc:View>

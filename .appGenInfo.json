@@ -1,0 +1,24 @@
+{
+  "generationParameters": {
+    "generationDate": "Fri Dec 11 2026 11:46:57 GMT+0000 (Coordinated Universal Time)",
+    "generatorPlatform": "SAP Business Application Studio",
+    "serviceType": "SAP System (ABAP On-Premise)",
+    "metadataFilename": "",
+    "serviceUrl": "http://de1ci.sap.fgfbrands.com:44300/sap/opu/odata4/sap/zui_pp_cons_bom_o4/srvd/sap/zsd_pp_cons_bom/0001/",
+    "appName": "bomcalculator",
+    "appTitle": "Mass BOM Calculator",
+    "appDescription": "An SAP Fiori application.",
+    "appNamespace": "com.wonderbrands",
+    "ui5Theme": "sap_fiori_3",
+    "ui5Version": "1.96.6",
+    "enableEslint": true,
+    "enableTypeScript": false,
+    "showMockDataInfo": true,
+    "generatorVersion": "1.25.0",
+    "template": "Basic V4",
+    "generatorName": "SAP Fiori Application Generator",
+    "entityRelatedConfig": [],
+    "launchText": "To launch the generated application, run the following from the generated application root folder:\n\n```\n    npm start\n```",
+    "valueHelpDownloaded": true
+  }
+}
