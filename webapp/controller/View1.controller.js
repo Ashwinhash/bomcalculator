@@ -42,6 +42,20 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
                 { path: "Plant", label: "colPlant" },
                 { path: "PlantName", label: "vhColPlantName" }
             ]
+        },
+        // one value only (the service takes a single BOM application), and the list cannot
+        // use $search, so the search box filters on code and description instead
+        bomAppFilter: {
+            title: "vhBomAppTitle",
+            entitySet: "/BomApplicationVH",
+            key: "BomApplication",
+            description: "BomApplicationName",
+            singleValue: true,
+            searchable: false,
+            columns: [
+                { path: "BomApplication", label: "filterBomApp" },
+                { path: "BomApplicationName", label: "colDescription" }
+            ]
         }
     };
 
@@ -67,6 +81,10 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
             this._openValueHelp("plantFilter");
         },
 
+        onBomAppValueHelp: function () {
+            this._openValueHelp("bomAppFilter");
+        },
+
         /**
          * Opens a multi-select F4 dialog for a filter field. The tokens already in the field are
          * preselected, and the chosen rows replace them when the user presses OK.
@@ -86,11 +104,19 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
                 title: oBundle.getText(oConfig.title),
                 key: oConfig.key,
                 descriptionKey: oConfig.description,
-                supportMultiselect: true,
+                supportMultiselect: !oConfig.singleValue,
                 supportRanges: false,
                 ok: function (oEvent) {
-                    oInput.setTokens(oEvent.getParameter("tokens"));
-                    oInput.setValue("");
+                    var aTokens = oEvent.getParameter("tokens") || [];
+                    if (oConfig.singleValue) {
+                        // plain input: take the chosen value (or keep the old one if none was chosen)
+                        if (aTokens.length) {
+                            oInput.setValue(aTokens[0].getKey());
+                        }
+                    } else {
+                        oInput.setTokens(aTokens);
+                        oInput.setValue("");
+                    }
                     oInput.setValueState("None");
                     oDialog.close();
                 },
@@ -156,9 +182,14 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
             });
             oDialog.setTable(oVhTable);
 
-            oDialog.setTokens(oInput.getTokens().map(function (oToken) {
-                return new Token({ key: oToken.getKey(), text: oToken.getText() });
-            }));
+            // preselect what is already in the field
+            if (oConfig.singleValue) {
+                oDialog.setTokens(oInput.getValue() ? [new Token({ key: oInput.getValue(), text: oInput.getValue() })] : []);
+            } else {
+                oDialog.setTokens(oInput.getTokens().map(function (oToken) {
+                    return new Token({ key: oToken.getKey(), text: oToken.getText() });
+                }));
+            }
             oDialog.open();
         },
 
@@ -195,13 +226,36 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
         },
 
         /**
-         * Searches the value help list with the service's own search ($search), which looks
-         * in the ID and the description.
+         * Searches the value help list. Lists that support it use the service's own search
+         * ($search), which looks in the ID and the description. Lists that do not (searchable:
+         * false) get a "contains" filter on the ID and the description instead.
          */
         _filterValueHelp: function (oDialog, oConfig, sQuery) {
             oDialog.getTableAsync().then(function (oTable) {
-                var sValue = (sQuery || "").trim();
-                oTable.getBinding("rows").changeParameters({ $search: sValue || undefined });
+                var sValue = (sQuery || "").trim(),
+                    oBinding = oTable.getBinding("rows"),
+                    aTexts;
+
+                if (oConfig.searchable !== false) {
+                    oBinding.changeParameters({ $search: sValue || undefined });
+                    return;
+                }
+                if (!sValue) {
+                    oBinding.filter([]);
+                    return;
+                }
+                // The service filter is case-sensitive (it offers no tolower), so the description
+                // is searched as typed and with a capital first letter, e.g. "cost" finds "Costing".
+                aTexts = [sValue, sValue.charAt(0).toUpperCase() + sValue.slice(1)].filter(function (sText, i, a) {
+                    return a.indexOf(sText) === i;
+                });
+                oBinding.filter(new Filter({
+                    filters: [new Filter(oConfig.key, FilterOperator.Contains, sValue.toUpperCase())]
+                        .concat(aTexts.map(function (sText) {
+                            return new Filter(oConfig.description, FilterOperator.Contains, sText);
+                        })),
+                    and: false
+                }));
             });
         },
 

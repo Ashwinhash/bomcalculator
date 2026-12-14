@@ -54,6 +54,8 @@
                             <fb:control>
                                 <Input id="bomAppFilter"
                                     value="PP01"
+                                    showValueHelp="true"
+                                    valueHelpRequest=".onBomAppValueHelp"
                                     maxLength="4"
                                     placeholder="{i18n>filterBomAppPlaceholder}"
                                     change=".onRequiredFieldChange"
