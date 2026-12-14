@@ -56,6 +56,7 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
                     return sText ? new Token({ key: sText, text: sText }) : null;
                 });
             }, this);
+            this._resetSettingsFilters();
         },
 
         onMaterialValueHelp: function () {
@@ -90,6 +91,7 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
                 ok: function (oEvent) {
                     oInput.setTokens(oEvent.getParameter("tokens"));
                     oInput.setValue("");
+                    oInput.setValueState("None");
                     oDialog.close();
                 },
                 cancel: function () {
@@ -212,26 +214,48 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
             if (sValue) {
                 oInput.addToken(new Token({ key: sValue, text: sValue }));
                 oInput.setValue("");
+                oInput.setValueState("None");
             }
         },
 
+        /**
+         * Quantity / BOM application changed: write the BOM application in upper case and
+         * remove an error shown on the field.
+         */
+        onRequiredFieldChange: function (oEvent) {
+            var oInput = oEvent.getSource();
+            if (oInput === this.byId("bomAppFilter")) {
+                oInput.setValue((oInput.getValue() || "").trim().toUpperCase());
+            }
+            oInput.setValueState("None");
+        },
+
         onSearch: function () {
-            var aMaterials = this._getFilterValues("materialFilter"),
+            var oSettings = this._validateFilters(),
+                aMaterials = this._getFilterValues("materialFilter"),
                 aPlants = this._getFilterValues("plantFilter"),
-                aFilters = [],
-                oMaterialFilter = this._buildFilter("materialFilter", "matnr"),
-                oPlantFilter = this._buildFilter("plantFilter", "werks"),
+                aFilters,
                 oTable = this.byId("bomTable"),
                 oResults = this.getView().getModel("results"),
                 oBundle = this.getView().getModel("i18n").getResourceBundle(),
-                iSearch = ++this._iSearch,
+                iSearch,
                 that = this;
 
-            if (oMaterialFilter) {
-                aFilters.push(oMaterialFilter);
+            if (!oSettings) {
+                return; // a required field is empty or wrong; _validateFilters told the user
             }
-            if (oPlantFilter) {
-                aFilters.push(oPlantFilter);
+            iSearch = ++this._iSearch;
+
+            // The service requires material, plant, quantity and BOM application;
+            // the key date is optional (the service uses today without it).
+            aFilters = [
+                this._buildFilter("materialFilter", "matnr"),
+                this._buildFilter("plantFilter", "werks"),
+                new Filter("menge", FilterOperator.EQ, oSettings.quantity),
+                new Filter("capid", FilterOperator.EQ, oSettings.bomApp)
+            ];
+            if (oSettings.keyDate) {
+                aFilters.push(new Filter("datuv", FilterOperator.EQ, oSettings.keyDate));
             }
 
             // Load the whole result once, so it can be grouped into BOM header rows that
@@ -369,7 +393,66 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
                 var oInput = this.byId(sId);
                 oInput.removeAllTokens();
                 oInput.setValue("");
+                oInput.setValueState("None");
             }, this);
+            this._resetSettingsFilters();
+        },
+
+        /**
+         * Puts the default values into the quantity, BOM application and key date fields.
+         */
+        _resetSettingsFilters: function () {
+            var oToday = new Date(),
+                sToday = [oToday.getFullYear(), ("0" + (oToday.getMonth() + 1)).slice(-2),
+                    ("0" + oToday.getDate()).slice(-2)].join("-");
+
+            this.byId("quantityFilter").setValue("1").setValueState("None");
+            this.byId("bomAppFilter").setValue("PP01").setValueState("None");
+            this.byId("keyDateFilter").setValue(sToday).setValueState("None");
+        },
+
+        /**
+         * Checks the required filter fields. Marks each wrong field in red and shows one message
+         * that lists them.
+         * @returns {{quantity: string, bomApp: string, keyDate: string}|null} the checked quantity,
+         *     BOM application and key date (yyyy-MM-dd, may be empty), or null when a field is wrong
+         */
+        _validateFilters: function () {
+            var oBundle = this.getView().getModel("i18n").getResourceBundle(),
+                oQuantityInput = this.byId("quantityFilter"),
+                oBomAppInput = this.byId("bomAppFilter"),
+                oKeyDatePicker = this.byId("keyDateFilter"),
+                sQuantity = (oQuantityInput.getValue() || "").trim(),
+                fQuantity = Number(sQuantity),
+                sBomApp = (oBomAppInput.getValue() || "").trim().toUpperCase(),
+                aProblems = [];
+
+            function check(oControl, bOk, sTextKey) {
+                oControl.setValueState(bOk ? "None" : "Error");
+                if (!bOk) {
+                    oControl.setValueStateText(oBundle.getText(sTextKey));
+                    aProblems.push(oBundle.getText(sTextKey));
+                }
+            }
+
+            check(this.byId("materialFilter"), this._getFilterValues("materialFilter").length > 0, "errMaterialRequired");
+            check(this.byId("plantFilter"), this._getFilterValues("plantFilter").length > 0, "errPlantRequired");
+            // the service keeps 3 decimals, so the value must still be above 0 after rounding to them
+            check(oQuantityInput, sQuantity !== "" && isFinite(fQuantity) && Math.round(fQuantity * 1000) > 0,
+                "errQuantityRequired");
+            check(oBomAppInput, sBomApp !== "", "errBomAppRequired");
+            check(oKeyDatePicker, oKeyDatePicker.isValidValue(), "errKeyDateInvalid");
+
+            if (aProblems.length) {
+                MessageBox.error(aProblems.join("\n"), { title: oBundle.getText("errFiltersTitle") });
+                return null;
+            }
+            return {
+                // up to 3 decimals, with a decimal point and no thousands separator
+                quantity: String(Math.round(fQuantity * 1000) / 1000),
+                bomApp: sBomApp,
+                keyDate: oKeyDatePicker.getValue()
+            };
         },
 
         /**

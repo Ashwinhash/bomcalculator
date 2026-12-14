@@ -14,7 +14,7 @@
                     clear=".onClear"
                     showClearOnFB="true">
                     <fb:filterGroupItems>
-                        <fb:FilterGroupItem name="matnr" groupName="basic"
+                        <fb:FilterGroupItem name="matnr" groupName="basic" mandatory="true"
                             label="{i18n>filterMaterial}" visibleInFilterBar="true">
                             <fb:control>
                                 <MultiInput id="materialFilter"
@@ -26,7 +26,7 @@
                                     submit=".onSearch" />
                             </fb:control>
                         </fb:FilterGroupItem>
-                        <fb:FilterGroupItem name="werks" groupName="basic"
+                        <fb:FilterGroupItem name="werks" groupName="basic" mandatory="true"
                             label="{i18n>filterPlant}" visibleInFilterBar="true">
                             <fb:control>
                                 <MultiInput id="plantFilter"
@@ -36,6 +36,36 @@
                                     maxLength="4"
                                     change=".onFilterInputChange"
                                     submit=".onSearch" />
+                            </fb:control>
+                        </fb:FilterGroupItem>
+                        <fb:FilterGroupItem name="menge" groupName="basic" mandatory="true"
+                            label="{i18n>filterQuantity}" visibleInFilterBar="true">
+                            <fb:control>
+                                <Input id="quantityFilter"
+                                    type="Number"
+                                    value="1"
+                                    placeholder="{i18n>filterQuantityPlaceholder}"
+                                    change=".onRequiredFieldChange"
+                                    submit=".onSearch" />
+                            </fb:control>
+                        </fb:FilterGroupItem>
+                        <fb:FilterGroupItem name="capid" groupName="basic" mandatory="true"
+                            label="{i18n>filterBomApp}" visibleInFilterBar="true">
+                            <fb:control>
+                                <Input id="bomAppFilter"
+                                    value="PP01"
+                                    maxLength="4"
+                                    placeholder="{i18n>filterBomAppPlaceholder}"
+                                    change=".onRequiredFieldChange"
+                                    submit=".onSearch" />
+                            </fb:control>
+                        </fb:FilterGroupItem>
+                        <fb:FilterGroupItem name="datuv" groupName="basic"
+                            label="{i18n>filterKeyDate}" visibleInFilterBar="true">
+                            <fb:control>
+                                <DatePicker id="keyDateFilter"
+                                    valueFormat="yyyy-MM-dd"
+                                    placeholder="{i18n>filterKeyDatePlaceholder}" />
                             </fb:control>
                         </fb:FilterGroupItem>
                     </fb:filterGroupItems>
