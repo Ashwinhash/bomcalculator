@@ -63,8 +63,8 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
         onInit: function () {
             this._iSearch = 0;
             this.getView().setModel(new JSONModel({ groups: [], groupCount: 0 }), "results");
-            // Turn typed / pasted values into tokens, so several materials or plants can be entered.
-            ["materialFilter", "plantFilter"].forEach(function (sId) {
+            // Turn typed / pasted values into tokens, so several materials, plants or versions can be entered.
+            ["materialFilter", "plantFilter", "versionFilter"].forEach(function (sId) {
                 this.byId(sId).addValidator(function (oArgs) {
                     var sText = (oArgs.text || "").trim().toUpperCase();
                     return sText ? new Token({ key: sText, text: sText }) : null;
@@ -311,6 +311,10 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
             if (oSettings.keyDate) {
                 aFilters.push(new Filter("datuv", FilterOperator.EQ, oSettings.keyDate));
             }
+            // production version is optional: only filter on it when one or more are entered
+            if (this._getFilterValues("versionFilter").length) {
+                aFilters.push(this._buildFilter("versionFilter", "verid"));
+            }
 
             // Load the whole result once, so it can be grouped into BOM header rows that
             // expand to their components.
@@ -443,7 +447,7 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
         },
 
         onClear: function () {
-            ["materialFilter", "plantFilter"].forEach(function (sId) {
+            ["materialFilter", "plantFilter", "versionFilter"].forEach(function (sId) {
                 var oInput = this.byId(sId);
                 oInput.removeAllTokens();
                 oInput.setValue("");

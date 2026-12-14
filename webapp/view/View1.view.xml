@@ -38,6 +38,17 @@
                                     submit=".onSearch" />
                             </fb:control>
                         </fb:FilterGroupItem>
+                        <fb:FilterGroupItem name="verid" groupName="basic"
+                            label="{i18n>filterVersion}" visibleInFilterBar="true">
+                            <fb:control>
+                                <MultiInput id="versionFilter"
+                                    showValueHelp="false"
+                                    placeholder="{i18n>filterVersionPlaceholder}"
+                                    maxLength="4"
+                                    change=".onFilterInputChange"
+                                    submit=".onSearch" />
+                            </fb:control>
+                        </fb:FilterGroupItem>
                         <fb:FilterGroupItem name="menge" groupName="basic" mandatory="true"
                             label="{i18n>filterQuantity}" visibleInFilterBar="true">
                             <fb:control>
