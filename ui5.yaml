@@ -17,7 +17,8 @@ server:
           url: https://ui5.sap.com
         backend:
           - path: /sap
-            url: http://de1ci.sap.fgfbrands.com:44300
+            url: http://de1ci.sap.fgfbrands.com:44300/
+            client: '300'
             destination: DE1HANA_DEST300
     - name: fiori-tools-appreload
       afterMiddleware: compression
@@ -30,3 +31,8 @@ server:
       configuration:
         flp:
           theme: sap_fiori_3
+builder:
+  resources:
+    excludes:
+      - /test/**
+      - /localService/**

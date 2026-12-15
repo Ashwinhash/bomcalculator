@@ -63,7 +63,8 @@
       "libs": {
         "sap.m": {},
         "sap.ui.core": {},
-        "sap.ui.comp": {}
+        "sap.ui.comp": {},
+        "sap.ui.table": {}
       }
     },
     "contentDensities": {

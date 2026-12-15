@@ -1,0 +1,6 @@
+[
+  { "Plant": "1000", "PlantName": "Main Plant" },
+  { "Plant": "1100", "PlantName": "North Plant" },
+  { "Plant": "1200", "PlantName": "South Plant" },
+  { "Plant": "2000", "PlantName": "Distribution Center" }
+]

@@ -20,6 +20,6 @@ builder:
         app:
           name: ZUI_PP_BOMCAL
           package: ZSCM
-          transport: REPLACE_WITH_TRANSPORT
+          transport: DE1K936905
         exclude:
           - /test/

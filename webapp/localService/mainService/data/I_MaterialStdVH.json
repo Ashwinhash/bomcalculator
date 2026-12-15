@@ -1,0 +1,9 @@
+[
+  { "Material": "FG-1000", "Material_Text": "Chocolate Bar 100g" },
+  { "Material": "FG-1001", "Material_Text": "Chocolate Bar 200g" },
+  { "Material": "FG-2000", "Material_Text": "Cookie Box 12pc" },
+  { "Material": "SF-3000", "Material_Text": "Chocolate Mass" },
+  { "Material": "RM-4000", "Material_Text": "Cocoa Powder" },
+  { "Material": "RM-4001", "Material_Text": "Sugar" },
+  { "Material": "PK-5000", "Material_Text": "Wrapper Foil" }
+]

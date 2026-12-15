@@ -1,0 +1,7 @@
+[
+  { "BomApplication": "PP01", "BomApplicationName": "Production - General" },
+  { "BomApplication": "PC01", "BomApplicationName": "Costing" },
+  { "BomApplication": "PI01", "BomApplicationName": "Process Manufacturing" },
+  { "BomApplication": "PM01", "BomApplicationName": "Plant Maintenance" },
+  { "BomApplication": "SD01", "BomApplicationName": "Sales and Distribution" }
+]
