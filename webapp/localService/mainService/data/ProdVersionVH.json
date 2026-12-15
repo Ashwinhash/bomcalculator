@@ -1,0 +1,5 @@
+[
+  { "ProductionVersion": "0001", "ProductionVersionText": "Standard Production" },
+  { "ProductionVersion": "0002", "ProductionVersionText": "Alternative Line" },
+  { "ProductionVersion": "0003", "ProductionVersionText": "Subcontracting" }
+]

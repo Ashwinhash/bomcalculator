@@ -42,7 +42,8 @@
                             label="{i18n>filterVersion}" visibleInFilterBar="true">
                             <fb:control>
                                 <MultiInput id="versionFilter"
-                                    showValueHelp="false"
+                                    showValueHelp="true"
+                                    valueHelpRequest=".onVersionValueHelp"
                                     placeholder="{i18n>filterVersionPlaceholder}"
                                     maxLength="4"
                                     change=".onFilterInputChange"

@@ -43,6 +43,16 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
                 { path: "PlantName", label: "vhColPlantName" }
             ]
         },
+        versionFilter: {
+            title: "vhVersionTitle",
+            entitySet: "/ProdVersionVH",
+            key: "ProductionVersion",
+            description: "ProductionVersionText",
+            columns: [
+                { path: "ProductionVersion", label: "filterVersion" },
+                { path: "ProductionVersionText", label: "colDescription" }
+            ]
+        },
         // one value only (the service takes a single BOM application), and the list cannot
         // use $search, so the search box filters on code and description instead
         bomAppFilter: {
@@ -79,6 +89,10 @@ function (Controller, Token, Filter, FilterOperator, ValueHelpDialog, FilterBar,
 
         onPlantValueHelp: function () {
             this._openValueHelp("plantFilter");
+        },
+
+        onVersionValueHelp: function () {
+            this._openValueHelp("versionFilter");
         },
 
         onBomAppValueHelp: function () {
