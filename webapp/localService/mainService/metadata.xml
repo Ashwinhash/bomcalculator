@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" xmlns="http://docs.oasis-open.org/odata/ns/edm" Version="4.0">
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" xmlns="http://docs.oasis-open.org/odata/ns/edm">
     <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_COMMUNICATION',Version='0001',SAP__Origin='LOCAL')/$value">
         <edmx:Include Namespace="com.sap.vocabularies.Communication.v1" Alias="Communication"/>
     </edmx:Reference>
@@ -49,6 +49,13 @@
                 <Property Name="Plant" Type="Edm.String" Nullable="false" MaxLength="4"/>
                 <Property Name="PlantName" Type="Edm.String" Nullable="false" MaxLength="30"/>
             </EntityType>
+            <EntityType Name="ProdVersionVHType">
+                <Key>
+                    <PropertyRef Name="ProductionVersion"/>
+                </Key>
+                <Property Name="ProductionVersion" Type="Edm.String" Nullable="false" MaxLength="4"/>
+                <Property Name="ProductionVersionText" Type="Edm.String" Nullable="false" MaxLength="40"/>
+            </EntityType>
             <EntityType Name="I_MaterialStdVHType">
                 <Key>
                     <PropertyRef Name="Material"/>
@@ -89,6 +96,7 @@
                 <EntitySet Name="ConsBom" EntityType="com.sap.gateway.srvd.zsd_pp_cons_bom.v0001.ConsBomType"/>
                 <EntitySet Name="I_MaterialStdVH" EntityType="com.sap.gateway.srvd.zsd_pp_cons_bom.v0001.I_MaterialStdVHType"/>
                 <EntitySet Name="I_PlantStdVH" EntityType="com.sap.gateway.srvd.zsd_pp_cons_bom.v0001.I_PlantStdVHType"/>
+                <EntitySet Name="ProdVersionVH" EntityType="com.sap.gateway.srvd.zsd_pp_cons_bom.v0001.ProdVersionVHType"/>
             </EntityContainer>
             <Annotations Target="SAP__self.I_PlantStdVHType/Plant">
                 <Annotation Term="SAP__common.Text" Path="PlantName"/>
@@ -132,6 +140,59 @@
                             <Collection>
                                 <Record>
                                     <PropertyValue Property="Property" PropertyPath="Plant"/>
+                                    <PropertyValue Property="AllowedExpressions" String="MultiValue"/>
+                                </Record>
+                            </Collection>
+                        </PropertyValue>
+                    </Record>
+                </Annotation>
+            </Annotations>
+            <Annotations Target="SAP__self.ProdVersionVHType/ProductionVersion">
+                <Annotation Term="SAP__common.Label" String="Production Version"/>
+                <Annotation Term="SAP__common.Text" Path="ProductionVersionText"/>
+                <Annotation Term="SAP__common.IsUpperCase"/>
+                <Annotation Term="SAP__common.Heading" String="Ver."/>
+                <Annotation Term="SAP__common.QuickInfo" String="Production Version"/>
+            </Annotations>
+            <Annotations Target="SAP__self.ProdVersionVHType/ProductionVersionText">
+                <Annotation Term="SAP__common.Label" String="Description"/>
+            </Annotations>
+            <Annotations Target="SAP__self.ProdVersionVHType">
+                <Annotation Term="SAP__common.Label" String="Value Help - Production Version (unique)"/>
+            </Annotations>
+            <Annotations Target="SAP__self.Container/ProdVersionVH">
+                <Annotation Term="SAP__capabilities.SearchRestrictions">
+                    <Record>
+                        <PropertyValue Property="Searchable" Bool="true"/>
+                        <PropertyValue Property="UnsupportedExpressions" EnumMember="SAP__capabilities.SearchExpressions/AND SAP__capabilities.SearchExpressions/OR SAP__capabilities.SearchExpressions/NOT SAP__capabilities.SearchExpressions/group SAP__capabilities.SearchExpressions/phrase"/>
+                    </Record>
+                </Annotation>
+                <Annotation Term="SAP__capabilities.InsertRestrictions">
+                    <Record>
+                        <PropertyValue Property="Insertable" Bool="false"/>
+                    </Record>
+                </Annotation>
+                <Annotation Term="SAP__capabilities.DeleteRestrictions">
+                    <Record>
+                        <PropertyValue Property="Deletable" Bool="false"/>
+                    </Record>
+                </Annotation>
+                <Annotation Term="SAP__capabilities.UpdateRestrictions">
+                    <Record>
+                        <PropertyValue Property="Updatable" Bool="false"/>
+                        <PropertyValue Property="QueryOptions">
+                            <Record>
+                                <PropertyValue Property="SelectSupported" Bool="true"/>
+                            </Record>
+                        </PropertyValue>
+                    </Record>
+                </Annotation>
+                <Annotation Term="SAP__capabilities.FilterRestrictions">
+                    <Record>
+                        <PropertyValue Property="FilterExpressionRestrictions">
+                            <Collection>
+                                <Record>
+                                    <PropertyValue Property="Property" PropertyPath="ProductionVersion"/>
                                     <PropertyValue Property="AllowedExpressions" String="MultiValue"/>
                                 </Record>
                             </Collection>
@@ -210,6 +271,11 @@
             <Annotations Target="SAP__self.ConsBomType/verid">
                 <Annotation Term="SAP__common.Label" String="Production Version"/>
                 <Annotation Term="SAP__common.IsUpperCase"/>
+                <Annotation Term="SAP__common.ValueListReferences">
+                    <Collection>
+                        <String>../../../../srvd_f4/sap/zc_pp_prodversion_vh/0001;ps='srvd-zsd_pp_cons_bom-0001';va='com.sap.gateway.srvd.zsd_pp_cons_bom.v0001.et-zce_pp_cons_bom.verid'/$metadata</String>
+                    </Collection>
+                </Annotation>
                 <Annotation Term="SAP__common.Heading" String="Ver."/>
                 <Annotation Term="SAP__common.QuickInfo" String="Production Version"/>
             </Annotations>
@@ -315,6 +381,16 @@
                             <Annotation Term="SAP__UI.Importance" EnumMember="SAP__UI.ImportanceType/High"/>
                         </Record>
                     </Collection>
+                </Annotation>
+                <Annotation Term="SAP__UI.PresentationVariant">
+                    <Record>
+                        <PropertyValue Property="RequestAtLeast">
+                            <Collection>
+                                <PropertyPath>msg_crit</PropertyPath>
+                                <PropertyPath>msg</PropertyPath>
+                            </Collection>
+                        </PropertyValue>
+                    </Record>
                 </Annotation>
                 <Annotation Term="SAP__UI.SelectionFields">
                     <Collection>
